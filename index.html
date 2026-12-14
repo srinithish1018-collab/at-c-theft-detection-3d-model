@@ -1,0 +1,1856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GridPulse 3D | AT&C Loss Reduction & Power Theft Digital Twin — Odisha Hackathon 2027</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Three.js & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            iceBg: '#F1F5F9',
+            cardSurface: '#FFFFFF',
+            softBlue: '#EFF6FF',
+            slateInk: '#0F172A',
+            mutedInk: '#475569',
+            brandCyan: '#0284C7',
+            brandTeal: '#0D9488',
+            brandAmber: '#D97706',
+            brandCrimson: '#DC2626',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #F1F5F9;
+      color: #0F172A;
+      overflow-x: hidden;
+    }
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      height: 540px;
+      background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 55%, #cbd5e1 100%);
+    }
+    @media (min-width: 1024px) {
+      #canvas-container {
+        height: 650px;
+      }
+    }
+    canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      outline: none;
+    }
+    @keyframes pulseBorderRed {
+      0%, 100% { box-shadow: 0 10px 25px -5px rgba(220, 38, 38, 0.25), 0 0 0 0 rgba(220, 38, 38, 0.45); }
+      50% { box-shadow: 0 10px 30px -5px rgba(220, 38, 38, 0.4), 0 0 0 6px rgba(220, 38, 38, 0.12); }
+    }
+    .alert-card-pulse {
+      animation: pulseBorderRed 1.8s infinite;
+    }
+    .subtle-dot-grid {
+      background-image: radial-gradient(#cbd5e1 1.25px, transparent 1.25px);
+      background-size: 22px 22px;
+    }
+    /* Custom scrollbar for sleek light tables/panels */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #e2e8f0;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-sky-200 selection:text-sky-950">
+
+  <!-- Sticky Light Frosted Top Navigation -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-600 to-teal-600 flex items-center justify-center shadow-md shadow-sky-600/20 text-white">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">GridPulse <span class="text-sky-600">3D</span></h1>
+            <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200">
+              Odisha Energy Hackathon 2027
+            </span>
+          </div>
+          <p class="text-xs text-slate-500">Software-First AT&C Loss Localization & Power Theft Digital Twin</p>
+        </div>
+      </div>
+
+      <!-- Odisha DISCOM Badges & Quick Section Links -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="hidden xl:flex items-center gap-1.5 text-xs font-mono">
+          <span class="px-2 py-1 rounded-md bg-sky-50 text-sky-800 border border-sky-200 font-semibold">TPCODL</span>
+          <span class="px-2 py-1 rounded-md bg-slate-100 text-slate-700 border border-slate-200">TPNODL</span>
+          <span class="px-2 py-1 rounded-md bg-slate-100 text-slate-700 border border-slate-200">TPSODL</span>
+          <span class="px-2 py-1 rounded-md bg-slate-100 text-slate-700 border border-slate-200">TPWODL</span>
+        </div>
+        <a href="#analytics-charts" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-xs font-semibold text-slate-700 border border-slate-200 transition">
+          Live Waveform
+        </a>
+        <a href="#mindmap-architecture" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-xs font-semibold text-white shadow-sm transition">
+          Architecture & Mindmap ↓
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Top Scenario Simulator & Feeder Energy-Balance KPI Strip -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div>
+          <span class="text-[11px] font-mono uppercase tracking-wider font-bold text-sky-600">Interactive Grid Fault & Theft Simulator</span>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Select Feeder Scenario — Feeder DT-OD-402 (Patia Sub-Division, Bhubaneswar)</h2>
+        </div>
+
+        <!-- Environment Time-of-Day Lighting Toggle -->
+        <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 self-start">
+          <span class="text-[11px] font-mono text-slate-500 px-2">3D Sky:</span>
+          <button id="env-day" onclick="setLightingMode('day')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-sky-700 shadow-sm border border-slate-200 transition">Daylight</button>
+          <button id="env-dusk" onclick="setLightingMode('dusk')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Golden Dusk</button>
+          <button id="env-night" onclick="setLightingMode('night')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Peak Night</button>
+        </div>
+      </div>
+
+      <!-- 4 Interactive Scenario Buttons -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <button id="scen-normal" onclick="setScenario('normal')"
+          class="px-3.5 py-3 rounded-xl text-left transition border-2 border-teal-500 bg-teal-50/70 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono font-bold text-teal-800">01 • BALANCED GRID</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-teal-500"></span>
+          </div>
+          <div class="text-xs font-semibold text-slate-900 mt-1">Normal Grid Operation</div>
+          <div class="text-[11px] text-slate-600 mt-0.5">Pure I²R loss &lt;4.2%, zero theft</div>
+        </button>
+
+        <button id="scen-hooking" onclick="setScenario('hooking')"
+          class="px-3.5 py-3 rounded-xl text-left transition border border-slate-200 bg-slate-50 hover:bg-red-50/60 hover:border-red-300">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono font-bold text-red-700">02 • LT LINE HOOKING</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+          </div>
+          <div class="text-xs font-semibold text-slate-900 mt-1">Illegal Bypass (Node H-04)</div>
+          <div class="text-[11px] text-slate-600 mt-0.5">Direct overhead hook +3.90 kW</div>
+        </button>
+
+        <button id="scen-tamper" onclick="setScenario('tamper')"
+          class="px-3.5 py-3 rounded-xl text-left transition border border-slate-200 bg-slate-50 hover:bg-amber-50/70 hover:border-amber-300">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono font-bold text-amber-700">03 • METER TAMPER</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+          </div>
+          <div class="text-xs font-semibold text-slate-900 mt-1">Magnetic Neutral Cut (H-02)</div>
+          <div class="text-[11px] text-slate-600 mt-0.5">LSTM flags zero-current mismatch</div>
+        </button>
+
+        <button id="scen-overload" onclick="setScenario('overload')"
+          class="px-3.5 py-3 rounded-xl text-left transition border border-slate-200 bg-slate-50 hover:bg-orange-50/70 hover:border-orange-300">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono font-bold text-orange-700">04 • THERMAL STRESS</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>
+          </div>
+          <div class="text-xs font-semibold text-slate-900 mt-1">Summer Peak DT Overload</div>
+          <div class="text-[11px] text-slate-600 mt-0.5">94% DT load — high I²R heating</div>
+        </button>
+      </div>
+
+      <!-- Live Feeder Energy-Balance KPI Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t border-slate-100">
+        <div class="bg-slate-50 border border-slate-200/90 rounded-xl p-3">
+          <div class="text-[11px] font-mono uppercase text-slate-500">DT-OD-402 Output (E_DT)</div>
+          <div id="kpi-dt-out" class="text-base sm:text-lg font-mono font-bold text-sky-700 mt-0.5">14.80 kW</div>
+        </div>
+        <div class="bg-slate-50 border border-slate-200/90 rounded-xl p-3">
+          <div class="text-[11px] font-mono uppercase text-slate-500">Sum Smart Meters (Σ E_M)</div>
+          <div id="kpi-meter-sum" class="text-base sm:text-lg font-mono font-bold text-teal-700 mt-0.5">14.22 kW</div>
+        </div>
+        <div class="bg-slate-50 border border-slate-200/90 rounded-xl p-3">
+          <div class="text-[11px] font-mono uppercase text-slate-500">Technical Loss (I²R)</div>
+          <div id="kpi-tech-loss" class="text-base sm:text-lg font-mono font-bold text-slate-700 mt-0.5">0.58 kW (3.9%)</div>
+        </div>
+        <div id="kpi-commercial-card" class="bg-teal-50/70 border border-teal-200 rounded-xl p-3 transition-colors">
+          <div class="text-[11px] font-mono uppercase text-slate-600">Unaccounted Theft Loss</div>
+          <div id="kpi-theft-loss" class="text-base sm:text-lg font-mono font-bold text-teal-700 mt-0.5">0.00 kW (0.0%)</div>
+        </div>
+        <div class="col-span-2 lg:col-span-1 bg-slate-50 border border-slate-200/90 rounded-xl p-3 flex flex-col justify-between">
+          <div class="text-[11px] font-mono uppercase text-slate-500">AI Confidence Score</div>
+          <div id="kpi-ai-score" class="text-base sm:text-lg font-mono font-bold text-slate-800 mt-0.5">12.1% (Healthy)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main 3D Digital Twin Canvas + Live Telemetry & Dispatch Inspector -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+      <!-- Left 8 Cols: Realistic Three.js 3D Neighborhood & Substation Twin -->
+      <div class="lg:col-span-8 rounded-2xl border border-slate-300/90 overflow-hidden shadow-lg relative bg-sky-100">
+        
+        <!-- Top Floating Camera Presets & Status Bar -->
+        <div class="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+          <!-- Status Badge -->
+          <div class="bg-white/90 backdrop-blur-md border border-slate-200/90 rounded-xl px-3.5 py-2 shadow-sm pointer-events-auto">
+            <div class="flex items-center gap-2">
+              <span id="hud-dot" class="w-2.5 h-2.5 rounded-full bg-teal-500 animate-ping"></span>
+              <span id="hud-status-text" class="text-xs font-mono font-bold text-teal-800">FEEDER DT-OD-402: BALANCED</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5">Left-Drag: Orbit • Right-Drag: Pan • Scroll: Zoom • Click any House/DT</p>
+          </div>
+
+          <!-- Camera Angle Quick Presets -->
+          <div class="flex flex-wrap items-center gap-1 bg-white/90 backdrop-blur-md border border-slate-200/90 rounded-xl p-1 shadow-sm pointer-events-auto text-[11px] font-semibold">
+            <button onclick="setCameraPreset('overview')" class="px-2.5 py-1.5 rounded-lg bg-sky-600 text-white transition">Overview</button>
+            <button onclick="setCameraPreset('dt')" class="px-2.5 py-1.5 rounded-lg text-slate-700 hover:bg-slate-100 transition">DT & ESP32</button>
+            <button onclick="setCameraPreset('suspect')" class="px-2.5 py-1.5 rounded-lg text-slate-700 hover:bg-slate-100 transition">Node H-04</button>
+            <button onclick="setCameraPreset('street')" class="px-2.5 py-1.5 rounded-lg text-slate-700 hover:bg-slate-100 transition">Street View</button>
+          </div>
+        </div>
+
+        <!-- Anomaly Alert Card (Appears during Theft / Tamper / Overload scenarios) -->
+        <div id="anomaly-overlay" class="hidden absolute bottom-4 left-4 right-4 sm:right-auto sm:max-w-md z-20 bg-white/95 backdrop-blur-md border-2 border-red-500 rounded-2xl p-4 alert-card-pulse">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <div id="anom-icon-bg" class="w-9 h-9 rounded-xl bg-red-100 border border-red-300 flex items-center justify-center text-red-600 shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+              </div>
+              <div>
+                <div id="anom-tag" class="text-[11px] font-mono font-bold text-red-600 uppercase">CRITICAL THEFT LOCALIZED</div>
+                <div id="anom-headline" class="text-sm font-bold text-slate-900">Node H-04 — Direct LT Overhead Hook</div>
+              </div>
+            </div>
+            <span id="anom-badge" class="px-2 py-0.5 rounded-md bg-red-100 border border-red-300 text-red-700 font-mono text-xs font-bold shrink-0">
+              96.4% AI
+            </span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-slate-200 text-xs font-mono">
+            <div>
+              <span class="text-slate-500 block text-[10px]">UNBILLED POWER</span>
+              <span id="anom-metric-1" class="text-red-600 font-bold">+3.90 kW</span>
+            </div>
+            <div>
+              <span class="text-slate-500 block text-[10px]">PHASE RESIDUAL</span>
+              <span id="anom-metric-2" class="text-amber-700 font-bold">ΔI_R +17.2 A</span>
+            </div>
+            <div>
+              <span class="text-slate-500 block text-[10px]">GPS LOCATION</span>
+              <span id="anom-metric-3" class="text-sky-700 font-bold">20.35°N, 85.82°E</span>
+            </div>
+          </div>
+
+          <div class="mt-3 flex items-center gap-2">
+            <button onclick="openDispatchModal()" class="flex-1 py-2 px-3 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+              </svg>
+              Dispatch Odisha Squad & Generate Challan
+            </button>
+          </div>
+        </div>
+
+        <!-- Restoration Confirmation Toast -->
+        <div id="restored-toast" class="hidden absolute top-16 left-1/2 -translate-x-1/2 z-30 bg-teal-900/95 border border-teal-400 text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-xl flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-teal-300"></span>
+          Field Squad Dispatched! Illegal bypass disconnected & Feeder DT-OD-402 balanced.
+        </div>
+
+        <!-- Three.js Canvas Mount -->
+        <div id="canvas-container"></div>
+      </div>
+
+      <!-- Right 4 Cols: Live Telemetry Inspector & Hardware Diagnostics -->
+      <aside class="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between shadow-sm">
+        <div>
+          <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-200">
+            <div>
+              <span class="text-[11px] font-mono uppercase tracking-wider font-bold text-sky-600">3D Asset Telemetry Inspector</span>
+              <h3 id="insp-title" class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">DT-OD-402 (100 kVA Substation)</h3>
+            </div>
+            <span id="insp-status-pill" class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-teal-50 text-teal-700 border border-teal-200 shrink-0">
+              NORMAL
+            </span>
+          </div>
+
+          <p id="insp-desc" class="text-xs text-slate-600 mt-3 leading-relaxed">
+            Twin RCC H-pole 11kV/0.4kV 100kVA Oil-Cooled Distribution Transformer fitted with Split-Core CT Clamps on R-Y-B phases and an ESP32-S3 LoRaWAN Edge Gateway.
+          </p>
+
+          <!-- 3-Phase & Load Telemetry Grid -->
+          <div class="grid grid-cols-2 gap-2.5 mt-4 font-mono">
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+              <span class="text-[10px] text-slate-500 block">LINE VOLTAGE (V_LN)</span>
+              <span id="insp-volt" class="text-base font-bold text-slate-900">232.1 V</span>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+              <span class="text-[10px] text-slate-500 block">3-PHASE CURRENT</span>
+              <span id="insp-curr" class="text-sm font-bold text-sky-700">21.2 / 20.8 / 21.5 A</span>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+              <span class="text-[10px] text-slate-500 block">ACTIVE POWER (kW)</span>
+              <span id="insp-kw" class="text-base font-bold text-teal-700">14.80 kW</span>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+              <span class="text-[10px] text-slate-500 block">POWER FACTOR / TEMP</span>
+              <span id="insp-pf" class="text-sm font-bold text-slate-800">0.97 PF • 48°C</span>
+            </div>
+          </div>
+
+          <!-- Quick Node Selector Buttons -->
+          <div class="mt-4">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-700 mb-2">
+              <span>Inspect Feeder Node:</span>
+              <span class="text-[11px] font-mono text-slate-400">Click in 3D or below</span>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5 font-mono text-xs">
+              <button onclick="selectNode('DT-OD-402')" class="px-2 py-2 rounded-lg bg-sky-50 text-sky-800 border border-sky-300 font-bold hover:bg-sky-100 transition">DT-402</button>
+              <button onclick="selectNode('H-01')" class="px-2 py-2 rounded-lg bg-slate-50 text-slate-700 border border-slate-200 hover:border-sky-400 transition">H-01</button>
+              <button onclick="selectNode('H-02')" class="px-2 py-2 rounded-lg bg-slate-50 text-slate-700 border border-slate-200 hover:border-sky-400 transition">H-02</button>
+              <button onclick="selectNode('H-03')" class="px-2 py-2 rounded-lg bg-slate-50 text-slate-700 border border-slate-200 hover:border-sky-400 transition">H-03</button>
+              <button onclick="selectNode('H-04')" class="px-2 py-2 rounded-lg bg-slate-50 text-slate-700 border border-slate-200 hover:border-sky-400 transition">H-04</button>
+              <button onclick="selectNode('H-05')" class="px-2 py-2 rounded-lg bg-slate-50 text-slate-700 border border-slate-200 hover:border-sky-400 transition">H-05</button>
+              <button onclick="selectNode('H-06')" class="px-2 py-2 rounded-lg bg-slate-50 text-slate-700 border border-slate-200 hover:border-sky-400 transition">H-06</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hardware Edge Architecture Note -->
+        <div class="mt-4 bg-sky-50/80 border border-sky-200 rounded-xl p-3.5">
+          <div class="flex items-center gap-2 text-xs font-bold text-sky-900">
+            <svg class="w-4 h-4 text-sky-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+            </svg>
+            ESP32-S3 + Split-Core CT Edge Node
+          </div>
+          <p class="text-[11px] text-slate-600 mt-1 leading-relaxed">
+            Installed non-invasively at the Distribution Transformer secondary busbar. Even if a consumer completely bypasses their smart meter, the DT edge node detects the unbilled current delta within one 15-minute AMI window.
+          </p>
+        </div>
+      </aside>
+    </section>
+
+    <!-- Live Real-Time Energy Balance Chart & Physics Equation -->
+    <section id="analytics-charts" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Live HTML5 Canvas Energy-Balance Waveform -->
+      <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <span class="text-[11px] font-mono uppercase font-bold text-sky-600">Real-Time Feeder Reconciliation Stream</span>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">24-Hour Load Profile: DT Output vs. Billed Smart Meters</h3>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-mono">
+            <span class="flex items-center gap-1.5 text-sky-700 font-semibold"><span class="w-3 h-1 bg-sky-600 rounded"></span>DT Output</span>
+            <span class="flex items-center gap-1.5 text-teal-700 font-semibold"><span class="w-3 h-1 bg-teal-500 rounded"></span>Billed + I²R</span>
+            <span class="flex items-center gap-1.5 text-red-600 font-semibold"><span class="w-3 h-2 bg-red-500/30 border border-red-500 rounded-sm"></span>Theft Gap</span>
+          </div>
+        </div>
+        <div class="w-full h-56 bg-slate-50 border border-slate-200/80 rounded-xl p-2">
+          <canvas id="energyChartCanvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Physics + Dual-AI Explanation Card -->
+      <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+        <div>
+          <span class="text-[11px] font-mono uppercase font-bold text-teal-700">Physics-Informed AI Engine</span>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">Separating Natural Line Heat (I²R) from Power Theft</h3>
+          <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+            Legacy MDMS alerts generate high false positives during summer afternoons because cable resistance rises with ambient temperature. GridPulse 3D models feeder impedance first:
+          </p>
+
+          <!-- Crisp Formula Box -->
+          <div class="my-3.5 bg-slate-900 text-slate-50 rounded-xl p-3.5 font-mono text-center shadow-inner">
+            <div class="text-[10px] text-slate-400 uppercase tracking-wider mb-1">15-Minute Theft Isolation Equation</div>
+            <div class="text-xs sm:text-sm font-bold text-sky-300">
+              E<sub>Theft</sub>(t) = E<sub>DT</sub>(t) &minus; &Sigma; E<sub>Meters</sub>(t) &minus; I&sup2;R(T<sub>amb</sub>, t)
+            </div>
+          </div>
+
+          <div class="space-y-2 text-xs text-slate-700">
+            <div class="flex items-start gap-2">
+              <span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-mono font-bold text-[10px] mt-0.5">MODEL 1</span>
+              <span><strong>Isolation Forest:</strong> Flags sudden unbilled step-changes in DT residual kW (e.g., evening AC hooking).</span>
+            </div>
+            <div class="flex items-start gap-2">
+              <span class="px-1.5 py-0.5 rounded bg-teal-100 text-teal-800 font-mono font-bold text-[10px] mt-0.5">MODEL 2</span>
+              <span><strong>LSTM Autoencoder:</strong> Detects subtle phase-angle shifts & magnetic meter tampering over 7-day rolling windows.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-mono text-slate-500">
+          <span>Target Localization: <strong class="text-slate-900">&lt;15 mins</strong></span>
+          <span>False Positive Rate: <strong class="text-teal-700">&lt;4.5%</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive 6-Branch Technical Mindmap Explorer -->
+    <section id="mindmap-architecture" class="space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <span class="text-xs font-mono uppercase tracking-wider font-bold text-sky-600">Complete Project Architecture</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900">GridPulse 3D — 6-Branch System & Execution Mindmap</h2>
+        </div>
+        <p class="text-xs text-slate-500">Click any branch card to highlight its technical deliverables</p>
+      </div>
+
+      <div class="subtle-dot-grid rounded-2xl border border-slate-200 p-5 sm:p-6 bg-white/80 shadow-sm">
+        <!-- Central Root Node -->
+        <div class="flex justify-center mb-6">
+          <div class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-sky-600 to-teal-600 text-white text-center shadow-md">
+            <div class="text-[11px] font-mono uppercase tracking-wider text-sky-100">Core Digital Twin Platform</div>
+            <div class="text-base sm:text-lg font-extrabold">GridPulse 3D — Odisha DISCOM AT&C Loss & Theft Twin</div>
+          </div>
+        </div>
+
+        <!-- 6 Mindmap Branch Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div onclick="selectMindmapCard(this)" class="mm-card cursor-pointer rounded-2xl bg-white border border-slate-200 hover:border-sky-500 p-5 transition shadow-sm">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-red-50 text-red-700 border border-red-200">01 • ODISHA CONTEXT</span>
+              <span class="text-xs font-mono text-slate-400">4 DISCOMs</span>
+            </div>
+            <h3 class="text-base font-bold text-slate-900 mb-2">Grid Challenges in Odisha</h3>
+            <ul class="space-y-1.5 text-xs text-slate-600">
+              <li>• <strong class="text-slate-900">Utilities:</strong> TPCODL, TPNODL, TPSODL, TPWODL</li>
+              <li>• <strong class="text-slate-900">15%–22% AT&C Loss:</strong> Driven by LT overhead hooking & meter bypass</li>
+              <li>• <strong class="text-slate-900">Audit Delay:</strong> Manual billing audits take 30–60 days to spot loss</li>
+            </ul>
+          </div>
+
+          <div onclick="selectMindmapCard(this)" class="mm-card cursor-pointer rounded-2xl bg-white border border-slate-200 hover:border-sky-500 p-5 transition shadow-sm">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-sky-50 text-sky-700 border border-sky-200">02 • PHYSICS & AI</span>
+              <span class="text-xs font-mono text-slate-400">Dual-Model</span>
+            </div>
+            <h3 class="text-base font-bold text-slate-900 mb-2">Energy-Balance & AI Core</h3>
+            <ul class="space-y-1.5 text-xs text-slate-600">
+              <li>• <strong class="text-slate-900">Thermal Modeling:</strong> Subtracts I²R line loss using ambient temp</li>
+              <li>• <strong class="text-slate-900">Isolation Forest:</strong> Unsupervised outlier detection on DT residuals</li>
+              <li>• <strong class="text-slate-900">LSTM Autoencoder:</strong> Flags phase imbalance & partial bypass</li>
+            </ul>
+          </div>
+
+          <div onclick="selectMindmapCard(this)" class="mm-card cursor-pointer rounded-2xl bg-white border border-slate-200 hover:border-sky-500 p-5 transition shadow-sm">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-amber-50 text-amber-800 border border-amber-200">03 • EDGE IOT</span>
+              <span class="text-xs font-mono text-slate-400">₹0 House CapEx</span>
+            </div>
+            <h3 class="text-base font-bold text-slate-900 mb-2">ESP32 & CT Sensor Telemetry</h3>
+            <ul class="space-y-1.5 text-xs text-slate-600">
+              <li>• <strong class="text-slate-900">DT Edge Unit:</strong> ESP32-S3 + Split-Core CT clamps on R-Y-B lines</li>
+              <li>• <strong class="text-slate-900">15-Min Sync:</strong> Reconciles AMI HES smart meter intervals</li>
+              <li>• <strong class="text-slate-900">Non-Invasive:</strong> Zero new hardware needed inside consumer homes</li>
+            </ul>
+          </div>
+
+          <div onclick="selectMindmapCard(this)" class="mm-card cursor-pointer rounded-2xl bg-white border border-slate-200 hover:border-sky-500 p-5 transition shadow-sm">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-teal-50 text-teal-800 border border-teal-200">04 • 3D DIGITAL TWIN</span>
+              <span class="text-xs font-mono text-slate-400">React Three Fiber</span>
+            </div>
+            <h3 class="text-base font-bold text-slate-900 mb-2">Interactive Spatial Twin UI</h3>
+            <ul class="space-y-1.5 text-xs text-slate-600">
+              <li>• <strong class="text-slate-900">3D Feeder Twin:</strong> Replaces spreadsheet rows with spatial 3D assets</li>
+              <li>• <strong class="text-slate-900">Visual Triage:</strong> Red suspect pins, amber overloaded DTs, live flow</li>
+              <li>• <strong class="text-slate-900">Squad Routing:</strong> One-click GPS dispatch & tamper evidence log</li>
+            </ul>
+          </div>
+
+          <div onclick="selectMindmapCard(this)" class="mm-card cursor-pointer rounded-2xl bg-white border border-slate-200 hover:border-sky-500 p-5 transition shadow-sm">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">05 • DATA & VALIDATION</span>
+              <span class="text-xs font-mono text-slate-400">SGCC + UCI</span>
+            </div>
+            <h3 class="text-base font-bold text-slate-900 mb-2">Datasets & Synthetic Faults</h3>
+            <ul class="space-y-1.5 text-xs text-slate-600">
+              <li>• <strong class="text-slate-900">SGCC Benchmark:</strong> 42,372 smart meter profiles with labeled theft</li>
+              <li>• <strong class="text-slate-900">Synthetic Injector:</strong> Tests direct hooking, magnet tamper & peak load</li>
+              <li>• <strong class="text-slate-900">Metrics:</strong> High F1-Score (&gt;0.91) with &lt;5% false dispatch rate</li>
+            </ul>
+          </div>
+
+          <div onclick="selectMindmapCard(this)" class="mm-card cursor-pointer rounded-2xl bg-white border border-slate-200 hover:border-sky-500 p-5 transition shadow-sm">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">06 • IMPACT & ROADMAP</span>
+              <span class="text-xs font-mono text-slate-400">Dec 16 – Jan 3</span>
+            </div>
+            <h3 class="text-base font-bold text-slate-900 mb-2">DISCOM ROI & 18-Day Plan</h3>
+            <ul class="space-y-1.5 text-xs text-slate-600">
+              <li>• <strong class="text-slate-900">3%–5% Loss Cut:</strong> Multi-crore annual revenue recovery per circle</li>
+              <li>• <strong class="text-slate-900">25% Fewer Burnouts:</strong> Early overload alerts protect 100kVA DTs</li>
+              <li>• <strong class="text-slate-900">Stage-2 Sprint:</strong> 18-day build for Jan 4–5 Odisha Finals</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Competitive Comparison Matrix -->
+    <section class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+      <div class="p-5 border-b border-slate-200">
+        <h3 class="text-lg font-bold text-slate-900">GridPulse 3D vs. Legacy Utility MDMS / SCADA Tools</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Built for rapid field enforcement across urban and semi-urban Odisha feeders</p>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="bg-slate-50 text-slate-700 font-mono text-xs border-b border-slate-200">
+              <th class="py-3.5 px-4">Operational Dimension</th>
+              <th class="py-3.5 px-4">Existing DISCOM MDMS / Excel Audits</th>
+              <th class="py-3.5 px-4 text-sky-700">GridPulse 3D (Our Solution)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200/80 text-slate-700">
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-3 px-4 font-semibold text-slate-900">Engineer Visualization</td>
+              <td class="py-3 px-4 text-slate-500">Static tabular logs & 10,000+ CSV rows</td>
+              <td class="py-3 px-4 text-teal-700 font-semibold">Interactive 3D Substation & Feeder Digital Twin</td>
+            </tr>
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-3 px-4 font-semibold text-slate-900">Technical vs. Theft Split</td>
+              <td class="py-3 px-4 text-slate-500">Lumps I²R line heating with commercial theft</td>
+              <td class="py-3 px-4 text-teal-700 font-semibold">Subtracts temperature-adjusted I²R loss automatically</td>
+            </tr>
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-3 px-4 font-semibold text-slate-900">Direct Overhead Bypass</td>
+              <td class="py-3 px-4 text-slate-500">Undetected until manual pole-to-pole raid</td>
+              <td class="py-3 px-4 text-teal-700 font-semibold">Upstream ESP32 DT sensor flags unbilled load delta in 15 min</td>
+            </tr>
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-3 px-4 font-semibold text-slate-900">Consumer Hardware Cost</td>
+              <td class="py-3 px-4 text-slate-500">Requires costly smart pole-top boxes per house</td>
+              <td class="py-3 px-4 text-teal-700 font-semibold">₹0 consumer CapEx — works on existing AMI smart meters</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Field Squad Dispatch & Digital Challan Modal -->
+  <div id="dispatch-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-red-100 text-red-600 flex items-center justify-center font-bold">!</span>
+          <div>
+            <h4 class="text-base font-bold text-slate-900">Odisha DISCOM Vigilance Dispatch</h4>
+            <p class="text-xs text-slate-500 font-mono">Ticket #OD-TPCODL-2027-894</p>
+          </div>
+        </div>
+        <button onclick="closeDispatchModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">&times;</button>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2 text-xs font-mono">
+        <div class="flex justify-between"><span class="text-slate-500">Feeder / DT:</span><span class="font-bold text-slate-900">DT-OD-402 (Patia-04)</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">Suspect Node:</span><span id="modal-node" class="font-bold text-red-600">House H-04 (Meter #OD-884)</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">Anomaly Type:</span><span id="modal-type" class="font-bold text-slate-900">Direct LT Overhead Hooking</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">Unbilled Surge:</span><span id="modal-loss" class="font-bold text-red-600">+3.90 kW (96.4% Conf.)</span></div>
+        <div class="flex justify-between"><span class="text-slate-500">Nearest Squad:</span><span class="font-bold text-teal-700">Vigilance Van #BBSR-07 (1.4 km)</span></div>
+      </div>
+
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Confirming dispatch pushes GPS coordinates, 15-minute DT vs. Smart Meter residual logs, and Section 135 Electricity Act inspection notice to the field engineer's mobile tablet.
+      </p>
+
+      <div class="flex items-center gap-2.5 pt-2">
+        <button onclick="closeDispatchModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+          Cancel
+        </button>
+        <button onclick="confirmDispatchAndRestore()" class="flex-1 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-sm transition">
+          Confirm Dispatch & Clear Fault
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white mt-10 py-6 text-center text-xs text-slate-500">
+    <p>GridPulse 3D • Engineered for <strong class="text-slate-800">Odisha Energy Innovation Challenge & Hackathon 2027</strong> (TPCODL • TPNODL • TPSODL • TPWODL)</p>
+  </footer>
+
+  <!-- Three.js Detailed 3D Digital Twin & Interactive Chart Engine -->
+  <script>
+    // =========================================================
+    // 1. SCENARIO & NODE TELEMETRY CONFIGURATION
+    // =========================================================
+    let currentScenario = 'normal'; // 'normal' | 'hooking' | 'tamper' | 'overload'
+    let currentLighting = 'day';    // 'day' | 'dusk' | 'night'
+    let selectedNodeId = 'DT-OD-402';
+
+    const scenariosConfig = {
+      normal: {
+        dtOut: '14.80 kW',
+        meterSum: '14.22 kW',
+        techLoss: '0.58 kW (3.9%)',
+        theftLoss: '0.00 kW (0.0%)',
+        aiScore: '12.1% (Healthy)',
+        hudText: 'FEEDER DT-OD-402: BALANCED (3-PHASE NORMAL)',
+        hudColor: 'text-teal-800',
+        dotColor: 'bg-teal-500',
+        theftGapSeries: [0,0,0,0,0,0,0,0,0,0,0,0]
+      },
+      hooking: {
+        dtOut: '18.70 kW',
+        meterSum: '14.22 kW',
+        techLoss: '0.58 kW (3.1%)',
+        theftLoss: '+3.90 kW (20.9%)',
+        aiScore: '96.4% (THEFT ALERT)',
+        hudText: 'CRITICAL ALERT: ILLEGAL LT HOOK DETECTED AT NODE H-04',
+        hudColor: 'text-red-700',
+        dotColor: 'bg-red-600',
+        anomTag: 'CRITICAL THEFT LOCALIZED',
+        anomHeadline: 'Node H-04 — Direct LT Overhead Hook',
+        anomBadge: '96.4% AI',
+        m1: '+3.90 kW',
+        m2: 'ΔI_R +17.2 A',
+        m3: '20.354°N, 85.821°E',
+        theftGapSeries: [0,0,0,0,0.4,1.2,2.8,3.9,3.9,3.8,3.9,3.9]
+      },
+      tamper: {
+        dtOut: '14.80 kW',
+        meterSum: '11.95 kW',
+        techLoss: '0.58 kW (3.9%)',
+        theftLoss: '+2.27 kW (15.3%)',
+        aiScore: '91.8% (METER TAMPER)',
+        hudText: 'TAMPER ALERT: MAGNETIC NEUTRAL BYPASS AT HOUSE H-02',
+        hudColor: 'text-amber-800',
+        dotColor: 'bg-amber-500',
+        anomTag: 'SMART METER MAGNETIC TAMPER',
+        anomHeadline: 'Node H-02 — Zero-Current Neutral Cut',
+        anomBadge: '91.8% LSTM',
+        m1: '+2.27 kW',
+        m2: 'I_Meter = 0.0 A',
+        m3: '20.351°N, 85.819°E',
+        theftGapSeries: [0,0,0.3,0.9,1.8,2.2,2.3,2.2,2.3,2.2,2.3,2.27]
+      },
+      overload: {
+        dtOut: '24.60 kW',
+        meterSum: '23.15 kW',
+        techLoss: '1.45 kW (5.9% I²R)',
+        theftLoss: '0.00 kW (0.0%)',
+        aiScore: '88.5% (THERMAL RISK)',
+        hudText: 'WARNING: SUMMER PEAK DT LOAD 94% — HIGH I²R HEATING',
+        hudColor: 'text-orange-800',
+        dotColor: 'bg-orange-500',
+        anomTag: 'DT THERMAL & I²R ADVISORY',
+        anomHeadline: 'DT-OD-402 — High Summer AC Peak Load',
+        anomBadge: '88.5% LOAD',
+        m1: 'Oil Temp 76°C',
+        m2: 'I²R +5.9%',
+        m3: 'Preventive Alert',
+        theftGapSeries: [0,0,0,0,0,0,0,0,0,0,0,0]
+      }
+    };
+
+    const nodeDetails = {
+      'DT-OD-402': {
+        title: 'DT-OD-402 (100 kVA Substation)',
+        volt: '232.1 V',
+        curr: '21.2 / 20.8 / 21.5 A',
+        kw: '14.80 kW',
+        pf: '0.97 PF • 48°C',
+        status: 'NORMAL',
+        desc: 'Twin RCC H-pole 11kV/0.4kV 100kVA Oil-Cooled Distribution Transformer fitted with Split-Core CT Clamps on R-Y-B phases and an ESP32-S3 LoRaWAN Edge Gateway.'
+      },
+      'H-01': {
+        title: 'House H-01 (2-Story + Rooftop Solar)',
+        volt: '231.6 V',
+        curr: '11.4 A (Phase R)',
+        kw: '2.55 kW',
+        pf: '0.97 PF • Net-Meter',
+        status: 'NORMAL',
+        desc: 'Two-story residence with 3kW rooftop solar array and bi-directional AMI smart meter (#OD-881). Verified balanced load.'
+      },
+      'H-02': {
+        title: 'House H-02 (Corner Residence)',
+        volt: '231.4 V',
+        curr: '12.6 A (Phase Y)',
+        kw: '2.82 kW',
+        pf: '0.96 PF • Smart Meter',
+        status: 'NORMAL',
+        desc: 'Residential consumer (#OD-882) connected via LT Pole #1. Monitored by LSTM Autoencoder for phase-angle continuity.'
+      },
+      'H-03': {
+        title: 'House H-03 (North Villa)',
+        volt: '231.8 V',
+        curr: '9.8 A (Phase B)',
+        kw: '2.20 kW',
+        pf: '0.98 PF • Smart Meter',
+        status: 'NORMAL',
+        desc: 'Domestic smart meter (#OD-883) reporting 15-minute active and reactive power intervals to DISCOM HES.'
+      },
+      'H-04': {
+        title: 'House H-04 (South-East Residence)',
+        volt: '231.2 V',
+        curr: '10.9 A (Phase R)',
+        kw: '2.45 kW',
+        pf: '0.96 PF • Smart Meter',
+        status: 'NORMAL',
+        desc: 'Two-story household (#OD-884) fed from LT Pole #2. Target node for overhead hooking simulation.'
+      },
+      'H-05': {
+        title: 'House H-05 (South Central Home)',
+        volt: '231.5 V',
+        curr: '8.9 A (Phase Y)',
+        kw: '2.00 kW',
+        pf: '0.97 PF • Smart Meter',
+        status: 'NORMAL',
+        desc: 'Domestic consumer (#OD-885) operating within sanctioned OERC 4kW domestic load limit.'
+      },
+      'H-06': {
+        title: 'House H-06 (South-West Home)',
+        volt: '231.7 V',
+        curr: '9.8 A (Phase B)',
+        kw: '2.20 kW',
+        pf: '0.96 PF • Smart Meter',
+        status: 'NORMAL',
+        desc: 'Residential consumer (#OD-886) with exterior digital smart meter and verified energy balance.'
+      }
+    };
+
+    // =========================================================
+    // 2. THREE.JS REALISTIC 3D SCENE CONSTRUCTION
+    // =========================================================
+    let scene, camera, renderer, controls, raycaster, mouse;
+    let ambientLight, hemiLight, sunLight, dtPointLight;
+    const interactiveObjects = [];
+    const houseRegistry = {};
+    const streetLampLights = [];
+    const streetLampBulbs = [];
+    const energyPackets = [];
+    let dtTankMesh, dtRadiatorGroup, espLedMesh, espScreenMesh;
+    let illegalHookMesh, tamperRingMesh, suspectBeaconMesh;
+    const clock = new THREE.Clock();
+
+    function initThreeJS() {
+      const container = document.getElementById('canvas-container');
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xdbeafe);
+      scene.fog = new THREE.FogExp2(0xdbeafe, 0.013);
+
+      camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 500);
+      camera.position.set(17, 13.5, 22);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.maxPolarAngle = Math.PI / 2.08;
+      controls.minDistance = 6;
+      controls.maxDistance = 45;
+      controls.target.set(0, 2.0, 0);
+
+      // Realistic Multi-Source Lighting
+      hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x94a3b8, 0.85);
+      hemiLight.position.set(0, 30, 0);
+      scene.add(hemiLight);
+
+      ambientLight = new THREE.AmbientLight(0xffffff, 0.35);
+      scene.add(ambientLight);
+
+      sunLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
+      sunLight.position.set(18, 28, 16);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.camera.near = 2;
+      sunLight.shadow.camera.far = 70;
+      const d = 22;
+      sunLight.shadow.camera.left = -d;
+      sunLight.shadow.camera.right = d;
+      sunLight.shadow.camera.top = d;
+      sunLight.shadow.camera.bottom = -d;
+      sunLight.shadow.bias = -0.0005;
+      scene.add(sunLight);
+
+      // Build Neighborhood Environment (Road, Sidewalks, Grass Plots, Trees, Streetlights)
+      buildEnvironment();
+
+      // Build Detailed 100kVA Indian Distribution Transformer + ESP32-S3 Edge Box
+      buildDetailedTransformer();
+
+      // Build Intermediate LT Distribution Poles
+      const ltPole1 = buildLTPole(new THREE.Vector3(-5.8, 0, -2.2), 'LT-P1');
+      const ltPole2 = buildLTPole(new THREE.Vector3( 5.8, 0, -2.2), 'LT-P2');
+
+      // Build 6 Distinct Multi-Story Indian Houses with Exterior Smart Meters
+      const houses = [
+        { id: 'H-01', pos: new THREE.Vector3(-10.5, 0, -7.2), rotY: 0,       wall: 0xf8fafc, roof: 0x0284c7, floors: 2, hasSolar: true,  pole: ltPole1 },
+        { id: 'H-02', pos: new THREE.Vector3( -2.8, 0, -8.2), rotY: 0,       wall: 0xfef3c7, roof: 0xd97706, floors: 1, hasSolar: false, pole: ltPole1 },
+        { id: 'H-03', pos: new THREE.Vector3(  9.8, 0, -7.5), rotY: 0,       wall: 0xe0f2fe, roof: 0x0d9488, floors: 2, hasSolar: false, pole: ltPole2 },
+        { id: 'H-04', pos: new THREE.Vector3(  9.8, 0,  6.8), rotY: Math.PI, wall: 0xf1f5f9, roof: 0x475569, floors: 2, hasSolar: false, pole: ltPole2 },
+        { id: 'H-05', pos: new THREE.Vector3(  0.0, 0,  7.4), rotY: Math.PI, wall: 0xffedd5, roof: 0xc2410c, floors: 1, hasSolar: false, pole: ltPole2 },
+        { id: 'H-06', pos: new THREE.Vector3(-10.2, 0,  6.8), rotY: Math.PI, wall: 0xecfdf5, roof: 0x059669, floors: 2, hasSolar: true,  pole: ltPole1 }
+      ];
+
+      // Connect DT Busbar -> LT Poles with 3-Phase + Neutral Catenary Wires
+      const dtBusLeft  = new THREE.Vector3(-0.7, 5.1, 0);
+      const dtBusRight = new THREE.Vector3( 0.7, 5.1, 0);
+      createThreePhaseSpan(dtBusLeft,  new THREE.Vector3(-5.8, 4.6, -2.2), 'backbone-L');
+      createThreePhaseSpan(dtBusRight, new THREE.Vector3( 5.8, 4.6, -2.2), 'backbone-R');
+
+      houses.forEach(cfg => {
+        buildDetailedHouse(cfg);
+      });
+
+      // Build Hidden Illegal Overhead Hook Wire for H-04 (Visible in 'hooking' scenario)
+      buildIllegalHookForH04();
+
+      // Raycaster for 3D Object Clicking
+      raycaster = new THREE.Raycaster();
+      mouse = new THREE.Vector2();
+      renderer.domElement.addEventListener('pointerdown', handleCanvasClick);
+      window.addEventListener('resize', handleResize);
+    }
+
+    function buildEnvironment() {
+      // Base Grass / Ground Plane
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(54, 44),
+        new THREE.MeshStandardMaterial({ color: 0x86efac, roughness: 0.92 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      // Subtle Engineering Coordinate Grid Overlay
+      const grid = new THREE.GridHelper(44, 44, 0x0284c7, 0x64748b);
+      grid.position.y = 0.01;
+      grid.material.opacity = 0.14;
+      grid.material.transparent = true;
+      scene.add(grid);
+
+      // Main East-West Asphalt Colony Road
+      const roadMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
+      const mainRoad = new THREE.Mesh(new THREE.BoxGeometry(44, 0.06, 4.2), roadMat);
+      mainRoad.position.set(0, 0.03, 1.4);
+      mainRoad.receiveShadow = true;
+      scene.add(mainRoad);
+
+      // Concrete Sidewalks
+      const walkMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.8 });
+      const walkNorth = new THREE.Mesh(new THREE.BoxGeometry(44, 0.1, 0.9), walkMat);
+      walkNorth.position.set(0, 0.05, -1.1);
+      walkNorth.receiveShadow = true;
+      scene.add(walkNorth);
+
+      const walkSouth = new THREE.Mesh(new THREE.BoxGeometry(44, 0.1, 0.9), walkMat);
+      walkSouth.position.set(0, 0.05, 3.9);
+      walkSouth.receiveShadow = true;
+      scene.add(walkSouth);
+
+      // White Dashed Road Lane Markings
+      const stripeMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+      for (let x = -19; x <= 19; x += 2.6) {
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.07, 0.14), stripeMat);
+        stripe.position.set(x, 0.04, 1.4);
+        scene.add(stripe);
+      }
+
+      // Decorative Trees & Streetlights along Sidewalks
+      const treeCoords = [
+        [-14.5, -3.5], [-6.5, -10.5], [4.5, -10.5], [14.5, -3.5],
+        [-14.5,  5.2], [-5.2,  10.2], [5.2,  10.2], [14.5,  5.2]
+      ];
+      treeCoords.forEach(([tx, tz]) => buildTree(tx, tz));
+
+      const lampCoords = [-12, -4.5, 4.5, 12];
+      lampCoords.forEach(lx => buildStreetLamp(lx, -1.2));
+    }
+
+    function buildTree(x, z) {
+      const tree = new THREE.Group();
+      tree.position.set(x, 0, z);
+
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.22, 1.5, 8),
+        new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 })
+      );
+      trunk.position.y = 0.75;
+      trunk.castShadow = true;
+      tree.add(trunk);
+
+      const foliageMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.75 });
+      const crown1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95, 1), foliageMat);
+      crown1.position.y = 2.0;
+      crown1.castShadow = true;
+      tree.add(crown1);
+
+      const crown2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.7, 1), foliageMat);
+      crown2.position.set(0.45, 2.55, 0.2);
+      crown2.castShadow = true;
+      tree.add(crown2);
+
+      scene.add(tree);
+    }
+
+    function buildStreetLamp(x, z) {
+      const lamp = new THREE.Group();
+      lamp.position.set(x, 0, z);
+
+      const pole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.06, 0.09, 3.8, 8),
+        new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6, roughness: 0.4 })
+      );
+      pole.position.y = 1.9;
+      pole.castShadow = true;
+      lamp.add(pole);
+
+      const arm = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 0.08, 0.9),
+        new THREE.MeshStandardMaterial({ color: 0x475569 })
+      );
+      arm.position.set(0, 3.75, 0.4);
+      lamp.add(arm);
+
+      const bulbMat = new THREE.MeshStandardMaterial({
+        color: 0xfef08a,
+        emissive: 0xfef08a,
+        emissiveIntensity: 0.1
+      });
+      const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.1, 0.4), bulbMat);
+      bulb.position.set(0, 3.7, 0.75);
+      lamp.add(bulb);
+      streetLampBulbs.push(bulb);
+
+      const ptLight = new THREE.PointLight(0xfde047, 0, 9);
+      ptLight.position.set(0, 3.5, 0.75);
+      lamp.add(ptLight);
+      streetLampLights.push(ptLight);
+
+      scene.add(lamp);
+    }
+
+    // =========================================================
+    // 3. DETAILED 100kVA DISTRIBUTION TRANSFORMER + ESP32 EDGE BOX
+    // =========================================================
+    function buildDetailedTransformer() {
+      const subGroup = new THREE.Group();
+      subGroup.position.set(0, 0, -2.2);
+
+      // Raised Concrete Substation Plinth & Fencing Posts
+      const plinth = new THREE.Mesh(
+        new THREE.BoxGeometry(3.4, 0.35, 2.6),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 })
+      );
+      plinth.position.y = 0.175;
+      plinth.receiveShadow = true;
+      subGroup.add(plinth);
+
+      // Twin RCC H-Poles
+      const rccMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.75 });
+      [-1.05, 1.05].forEach(px => {
+        const pole = new THREE.Mesh(new THREE.BoxGeometry(0.24, 6.2, 0.24), rccMat);
+        pole.position.set(px, 3.1, 0);
+        pole.castShadow = true;
+        subGroup.add(pole);
+      });
+
+      // Galvanized Steel Channel Cross-Arms
+      const steelMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.35 });
+      [2.1, 4.3, 5.2, 5.9].forEach(cy => {
+        const channel = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.14, 0.18), steelMat);
+        channel.position.set(0, cy, 0);
+        channel.castShadow = true;
+        subGroup.add(channel);
+      });
+
+      // 11kV Polymer Disc Insulators & Horn-Gap Fuse Assembly at Top
+      [-0.85, 0, 0.85].forEach(ix => {
+        const ins = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.14, 0.18, 0.45, 12),
+          new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.3 })
+        );
+        ins.position.set(ix, 6.18, 0);
+        subGroup.add(ins);
+      });
+
+      // 100kVA Main Oil Tank (Interactive)
+      const tankMat = new THREE.MeshStandardMaterial({
+        color: 0x0284c7,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.12,
+        metalness: 0.45,
+        roughness: 0.35
+      });
+      dtTankMesh = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.55, 1.05), tankMat);
+      dtTankMesh.position.set(0, 2.95, 0);
+      dtTankMesh.castShadow = true;
+      dtTankMesh.userData = { nodeId: 'DT-OD-402' };
+      subGroup.add(dtTankMesh);
+      interactiveObjects.push(dtTankMesh);
+
+      // Cooling Radiator Fins (Front & Back)
+      dtRadiatorGroup = new THREE.Group();
+      const finMat = new THREE.MeshStandardMaterial({ color: 0x0369a1, metalness: 0.5, roughness: 0.4 });
+      for (let fx = -0.62; fx <= 0.62; fx += 0.18) {
+        const finF = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.25, 0.18), finMat);
+        finF.position.set(fx, 2.95, 0.6);
+        dtRadiatorGroup.add(finF);
+
+        const finB = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.25, 0.18), finMat);
+        finB.position.set(fx, 2.95, -0.6);
+        dtRadiatorGroup.add(finB);
+      }
+      subGroup.add(dtRadiatorGroup);
+
+      // Cylindrical Conservator Tank + Buchholz Pipe on Top
+      const conservator = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.24, 0.24, 1.15, 16),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.5, roughness: 0.3 })
+      );
+      conservator.rotation.z = Math.PI / 2;
+      conservator.position.set(0, 4.02, -0.22);
+      subGroup.add(conservator);
+
+      // LV Bushings + Split-Core Current Transformer (CT) Clamps (R, Y, B, N)
+      const phaseColors = [0xef4444, 0xeab308, 0x2563eb, 0x1e293b];
+      [-0.45, -0.15, 0.15, 0.45].forEach((bx, idx) => {
+        const bushing = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.07, 0.09, 0.36, 10),
+          new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.3 })
+        );
+        bushing.position.set(bx, 3.88, 0.25);
+        subGroup.add(bushing);
+
+        // Orange Split-Core CT Sensor Clamp wrapped around each LV cable
+        const ctSensor = new THREE.Mesh(
+          new THREE.TorusGeometry(0.11, 0.04, 10, 18),
+          new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.3 })
+        );
+        ctSensor.rotation.x = Math.PI / 2;
+        ctSensor.position.set(bx, 4.18, 0.25);
+        subGroup.add(ctSensor);
+
+        // Vertical Riser Wire up to LT Crossbar
+        const riser = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.025, 0.025, 1.15, 6),
+          new THREE.MeshBasicMaterial({ color: phaseColors[idx] })
+        );
+        riser.position.set(bx, 4.6, 0.25);
+        subGroup.add(riser);
+      });
+
+      // Detailed ESP32-S3 IoT Edge Enclosure Mounted on Left RCC Pole
+      const espGroup = new THREE.Group();
+      espGroup.position.set(-1.05, 1.55, 0.28);
+
+      const enclosure = new THREE.Mesh(
+        new THREE.BoxGeometry(0.62, 0.78, 0.34),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 })
+      );
+      enclosure.castShadow = true;
+      enclosure.userData = { nodeId: 'DT-OD-402' };
+      espGroup.add(enclosure);
+      interactiveObjects.push(enclosure);
+
+      // Glowing OLED Telemetry Screen on ESP32 Box
+      espScreenMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.42, 0.24),
+        new THREE.MeshBasicMaterial({ color: 0x0ea5e9 })
+      );
+      espScreenMesh.position.set(0, 0.14, 0.18);
+      espGroup.add(espScreenMesh);
+
+      // LoRaWAN High-Gain Antenna
+      const antenna = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.02, 0.03, 0.65, 8),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a })
+      );
+      antenna.position.set(0.2, 0.68, 0);
+      espGroup.add(antenna);
+
+      // Pulsing Edge Status LED
+      espLedMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.06, 12, 12),
+        new THREE.MeshBasicMaterial({ color: 0x10b981 })
+      );
+      espLedMesh.position.set(-0.18, -0.16, 0.18);
+      espGroup.add(espLedMesh);
+
+      subGroup.add(espGroup);
+
+      // Danger Plate Sign
+      const dangerPlate = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, 0.24, 0.04),
+        new THREE.MeshBasicMaterial({ color: 0xdc2626 })
+      );
+      dangerPlate.position.set(1.05, 2.3, 0.14);
+      subGroup.add(dangerPlate);
+
+      dtPointLight = new THREE.PointLight(0x0284c7, 0.7, 9);
+      dtPointLight.position.set(0, 3.6, 0.8);
+      subGroup.add(dtPointLight);
+
+      const badge = createFloatingBadge('DT-OD-402 • 100kVA + ESP32', '#0284c7');
+      badge.position.set(0, 6.85, 0);
+      subGroup.add(badge);
+
+      scene.add(subGroup);
+    }
+
+    function buildLTPole(pos, label) {
+      const poleGroup = new THREE.Group();
+      poleGroup.position.copy(pos);
+
+      const pole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.15, 5.0, 10),
+        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.75 })
+      );
+      pole.position.y = 2.5;
+      pole.castShadow = true;
+      poleGroup.add(pole);
+
+      const crossArm = new THREE.Mesh(
+        new THREE.BoxGeometry(1.3, 0.1, 0.12),
+        new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6 })
+      );
+      crossArm.position.y = 4.6;
+      poleGroup.add(crossArm);
+
+      // Pin Insulators
+      [-0.5, -0.17, 0.17, 0.5].forEach(ix => {
+        const pin = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.05, 0.07, 0.18, 8),
+          new THREE.MeshStandardMaterial({ color: 0xf8fafc })
+        );
+        pin.position.set(ix, 4.72, 0);
+        poleGroup.add(pin);
+      });
+
+      scene.add(poleGroup);
+      return new THREE.Vector3(pos.x, 4.6, pos.z);
+    }
+
+    // =========================================================
+    // 4. DETAILED MULTI-STORY HOUSES & DIGITAL SMART METERS
+    // =========================================================
+    function buildDetailedHouse(cfg) {
+      const { id, pos, rotY, wall, roof, floors, hasSolar, pole } = cfg;
+      const group = new THREE.Group();
+      group.position.copy(pos);
+      group.rotation.y = rotY;
+
+      const houseW = 3.2;
+      const houseD = 2.7;
+      const floorH = 1.65;
+      const totalH = floors * floorH;
+
+      // Compound Boundary Wall
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.85 });
+      const frontWallL = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.65, 0.14), wallMat);
+      frontWallL.position.set(-1.35, 0.325, 2.05);
+      frontWallL.castShadow = true;
+      group.add(frontWallL);
+
+      const frontWallR = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.65, 0.14), wallMat);
+      frontWallR.position.set(1.35, 0.325, 2.05);
+      frontWallR.castShadow = true;
+      group.add(frontWallR);
+
+      // Main House Structure (Interactive)
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color: wall,
+        emissive: 0x0d9488,
+        emissiveIntensity: 0.04,
+        roughness: 0.65
+      });
+      const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(houseW, totalH, houseD), bodyMat);
+      bodyMesh.position.y = totalH / 2;
+      bodyMesh.castShadow = true;
+      bodyMesh.receiveShadow = true;
+      bodyMesh.userData = { nodeId: id };
+      group.add(bodyMesh);
+      interactiveObjects.push(bodyMesh);
+
+      // Roof Slab & Parapet Wall
+      const roofMat = new THREE.MeshStandardMaterial({
+        color: roof,
+        emissive: 0x0d9488,
+        emissiveIntensity: 0.06,
+        roughness: 0.5
+      });
+      const roofSlab = new THREE.Mesh(new THREE.BoxGeometry(houseW + 0.3, 0.22, houseD + 0.3), roofMat);
+      roofSlab.position.y = totalH + 0.11;
+      roofSlab.castShadow = true;
+      roofSlab.userData = { nodeId: id };
+      group.add(roofSlab);
+      interactiveObjects.push(roofSlab);
+
+      // Second-Floor Balcony (if 2 floors)
+      if (floors === 2) {
+        const balcony = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.14, 0.65), roofMat);
+        balcony.position.set(0, floorH + 0.05, houseD / 2 + 0.32);
+        balcony.castShadow = true;
+        group.add(balcony);
+
+        const rail = new THREE.Mesh(
+          new THREE.BoxGeometry(1.8, 0.45, 0.06),
+          new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6 })
+        );
+        rail.position.set(0, floorH + 0.32, houseD / 2 + 0.6);
+        group.add(rail);
+      }
+
+      // Windows with Warm Interior Glow & Front Entrance Door
+      const winMat = new THREE.MeshStandardMaterial({
+        color: 0xbae6fd,
+        emissive: 0xfef08a,
+        emissiveIntensity: 0.25,
+        roughness: 0.2
+      });
+      for (let f = 0; f < floors; f++) {
+        const wy = f * floorH + 0.85;
+        [-0.95, 0.95].forEach(wx => {
+          const win = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.6, 0.08), winMat);
+          win.position.set(wx, wy, houseD / 2 + 0.02);
+          group.add(win);
+        });
+      }
+
+      const door = new THREE.Mesh(
+        new THREE.BoxGeometry(0.68, 1.15, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.6 })
+      );
+      door.position.set(0, 0.575, houseD / 2 + 0.02);
+      group.add(door);
+
+      // Rooftop Sintex Water Tank
+      const tank = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.32, 0.32, 0.65, 14),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
+      );
+      tank.position.set(-0.95, totalH + 0.52, -0.65);
+      tank.castShadow = true;
+      group.add(tank);
+
+      // Optional Rooftop Solar PV Panel Array
+      if (hasSolar) {
+        const solarPanel = new THREE.Mesh(
+          new THREE.BoxGeometry(1.3, 0.06, 0.85),
+          new THREE.MeshStandardMaterial({ color: 0x1d4ed8, metalness: 0.7, roughness: 0.2 })
+        );
+        solarPanel.position.set(0.65, totalH + 0.38, 0.1);
+        solarPanel.rotation.x = 0.28;
+        group.add(solarPanel);
+      }
+
+      // Exterior Digital Smart Meter Box with Glowing LCD Screen
+      const meterBox = new THREE.Mesh(
+        new THREE.BoxGeometry(0.36, 0.48, 0.16),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
+      );
+      meterBox.position.set(houseW / 2 + 0.06, 1.15, 0.75);
+      meterBox.userData = { nodeId: id };
+      group.add(meterBox);
+      interactiveObjects.push(meterBox);
+
+      const meterLcd = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.22, 0.14),
+        new THREE.MeshBasicMaterial({ color: 0x10b981 })
+      );
+      meterLcd.rotation.y = Math.PI / 2;
+      meterLcd.position.set(houseW / 2 + 0.15, 1.22, 0.75);
+      group.add(meterLcd);
+
+      // Floating House Label Sprite
+      const badge = createFloatingBadge(id, '#0d9488');
+      badge.position.set(0, totalH + 1.45, 0);
+      group.add(badge);
+
+      scene.add(group);
+
+      // World-space Meter Terminal Point for Service Drop Cable
+      const meterWorldPos = new THREE.Vector3(houseW / 2 + 0.06, 1.38, 0.75)
+        .applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY)
+        .add(pos);
+
+      const serviceCurve = createServiceDropCable(pole, meterWorldPos, id);
+
+      houseRegistry[id] = {
+        group,
+        bodyMesh,
+        roofSlab,
+        meterLcd,
+        badge,
+        pos,
+        totalH,
+        serviceCurve
+      };
+    }
+
+    function createThreePhaseSpan(startPt, endPt, spanId) {
+      const offsets = [-0.35, -0.12, 0.12, 0.35];
+      const colors  = [0xdc2626, 0xd97706, 0x2563eb, 0x334155]; // R, Y, B, Neutral
+
+      offsets.forEach((off, idx) => {
+        const s = startPt.clone().add(new THREE.Vector3(0, 0, off));
+        const e = endPt.clone().add(new THREE.Vector3(0, 0, off));
+        const mid = s.clone().lerp(e, 0.5);
+        mid.y -= 0.48; // Natural catenary sag
+
+        const curve = new THREE.QuadraticBezierCurve3(s, mid, e);
+        const geo = new THREE.TubeGeometry(curve, 24, 0.024, 6, false);
+        const mat = new THREE.MeshBasicMaterial({ color: colors[idx] });
+        scene.add(new THREE.Mesh(geo, mat));
+
+        if (idx === 0) {
+          // Energy pulse spheres along backbone
+          for (let i = 0; i < 2; i++) {
+            const pMesh = new THREE.Mesh(
+              new THREE.SphereGeometry(0.085, 8, 8),
+              new THREE.MeshBasicMaterial({ color: 0x0284c7 })
+            );
+            scene.add(pMesh);
+            energyPackets.push({ mesh: pMesh, curve, nodeId: spanId, t: i * 0.5, speed: 0.35 });
+          }
+        }
+      });
+    }
+
+    function createServiceDropCable(poleTop, meterPt, houseId) {
+      const mid = poleTop.clone().lerp(meterPt, 0.5);
+      mid.y -= 0.55;
+      const curve = new THREE.QuadraticBezierCurve3(poleTop, mid, meterPt);
+      const geo = new THREE.TubeGeometry(curve, 22, 0.028, 6, false);
+      const mat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+      const mesh = new THREE.Mesh(geo, mat);
+      scene.add(mesh);
+
+      // Animated Energy Packets flowing from LT Pole to House Smart Meter
+      for (let i = 0; i < 2; i++) {
+        const pMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.09, 8, 8),
+          new THREE.MeshBasicMaterial({ color: 0x0d9488 })
+        );
+        scene.add(pMesh);
+        energyPackets.push({ mesh: pMesh, curve, nodeId: houseId, t: i * 0.5, speed: 0.42 });
+      }
+      return curve;
+    }
+
+    function buildIllegalHookForH04() {
+      // Unauthorized hook clamping onto LT-P2 overhead line and entering H-04 roof directly (bypassing smart meter)
+      const hookStart = new THREE.Vector3(5.8, 4.55, -2.2);
+      const hookEnd   = new THREE.Vector3(9.4, 3.25, 5.6);
+      const hookMid   = new THREE.Vector3(7.9, 2.6, 1.8);
+      const curve = new THREE.QuadraticBezierCurve3(hookStart, hookMid, hookEnd);
+
+      const geo = new THREE.TubeGeometry(curve, 24, 0.048, 8, false);
+      const mat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
+      illegalHookMesh = new THREE.Mesh(geo, mat);
+      illegalHookMesh.visible = false;
+      scene.add(illegalHookMesh);
+
+      // Glowing Red Beacon Ring above suspect house
+      suspectBeaconMesh = new THREE.Mesh(
+        new THREE.RingGeometry(1.6, 2.05, 32),
+        new THREE.MeshBasicMaterial({ color: 0xdc2626, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+      );
+      suspectBeaconMesh.rotation.x = -Math.PI / 2;
+      suspectBeaconMesh.position.set(9.8, 0.12, 6.8);
+      suspectBeaconMesh.visible = false;
+      scene.add(suspectBeaconMesh);
+    }
+
+    function createFloatingBadge(text, borderColor) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 300;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.beginPath();
+      ctx.roundRect(10, 8, 280, 48, 14);
+      ctx.fill();
+
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      ctx.font = 'bold 21px JetBrains Mono, monospace';
+      ctx.fillStyle = '#0F172A';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 150, 33);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(3.2, 0.68, 1);
+      return sprite;
+    }
+
+    // =========================================================
+    // 5. SCENARIO, LIGHTING & CAMERA CONTROLS
+    // =========================================================
+    function setScenario(mode) {
+      currentScenario = mode;
+      const cfg = scenariosConfig[mode];
+
+      // Update Scenario Button Styles
+      ['normal', 'hooking', 'tamper', 'overload'].forEach(key => {
+        const btn = document.getElementById(`scen-${key}`);
+        if (key === mode) {
+          const activeStyles = {
+            normal:   'border-2 border-teal-500 bg-teal-50/80 shadow-sm',
+            hooking:  'border-2 border-red-500 bg-red-50/80 shadow-sm',
+            tamper:   'border-2 border-amber-500 bg-amber-50/80 shadow-sm',
+            overload: 'border-2 border-orange-500 bg-orange-50/80 shadow-sm'
+          };
+          btn.className = `px-3.5 py-3 rounded-xl text-left transition ${activeStyles[key]}`;
+        } else {
+          btn.className = 'px-3.5 py-3 rounded-xl text-left transition border border-slate-200 bg-slate-50 hover:bg-slate-100/80';
+        }
+      });
+
+      // Update Top KPI Strip
+      document.getElementById('kpi-dt-out').textContent = cfg.dtOut;
+      document.getElementById('kpi-meter-sum').textContent = cfg.meterSum;
+      document.getElementById('kpi-tech-loss').textContent = cfg.techLoss;
+      document.getElementById('kpi-theft-loss').textContent = cfg.theftLoss;
+      document.getElementById('kpi-ai-score').textContent = cfg.aiScore;
+
+      const commCard = document.getElementById('kpi-commercial-card');
+      const theftEl = document.getElementById('kpi-theft-loss');
+      if (mode === 'hooking' || mode === 'tamper') {
+        commCard.className = 'bg-red-50 border border-red-300 rounded-xl p-3 transition-colors';
+        theftEl.className = 'text-base sm:text-lg font-mono font-bold text-red-600 mt-0.5';
+      } else if (mode === 'overload') {
+        commCard.className = 'bg-orange-50 border border-orange-300 rounded-xl p-3 transition-colors';
+        theftEl.className = 'text-base sm:text-lg font-mono font-bold text-orange-700 mt-0.5';
+      } else {
+        commCard.className = 'bg-teal-50/70 border border-teal-200 rounded-xl p-3 transition-colors';
+        theftEl.className = 'text-base sm:text-lg font-mono font-bold text-teal-700 mt-0.5';
+      }
+
+      // Update HUD Status Banner
+      document.getElementById('hud-dot').className = `w-2.5 h-2.5 rounded-full ${cfg.dotColor} animate-ping`;
+      const hudText = document.getElementById('hud-status-text');
+      hudText.textContent = cfg.hudText;
+      hudText.className = `text-xs font-mono font-bold ${cfg.hudColor}`;
+
+      // Reset 3D Visual Highlights
+      Object.keys(houseRegistry).forEach(hId => {
+        const h = houseRegistry[hId];
+        h.bodyMesh.material.emissive.setHex(0x0d9488);
+        h.bodyMesh.material.emissiveIntensity = 0.04;
+        h.roofSlab.material.emissive.setHex(0x0d9488);
+        h.roofSlab.material.emissiveIntensity = 0.06;
+        h.meterLcd.material.color.setHex(0x10b981);
+      });
+      dtTankMesh.material.color.setHex(0x0284c7);
+      dtTankMesh.material.emissive.setHex(0x0284c7);
+      dtTankMesh.material.emissiveIntensity = 0.12;
+      illegalHookMesh.visible = false;
+      suspectBeaconMesh.visible = false;
+
+      // Apply Scenario-Specific 3D Effects & Anomaly Card
+      const anomCard = document.getElementById('anomaly-overlay');
+      if (mode === 'normal') {
+        anomCard.classList.add('hidden');
+        selectNode('DT-OD-402');
+      } else {
+        anomCard.classList.remove('hidden');
+        document.getElementById('anom-tag').textContent = cfg.anomTag;
+        document.getElementById('anom-headline').textContent = cfg.anomHeadline;
+        document.getElementById('anom-badge').textContent = cfg.anomBadge;
+        document.getElementById('anom-metric-1').textContent = cfg.m1;
+        document.getElementById('anom-metric-2').textContent = cfg.m2;
+        document.getElementById('anom-metric-3').textContent = cfg.m3;
+
+        if (mode === 'hooking') {
+          illegalHookMesh.visible = true;
+          suspectBeaconMesh.visible = true;
+          suspectBeaconMesh.position.set(9.8, 0.12, 6.8);
+          houseRegistry['H-04'].bodyMesh.material.emissive.setHex(0xdc2626);
+          houseRegistry['H-04'].roofSlab.material.emissive.setHex(0xdc2626);
+          dtTankMesh.material.color.setHex(0xd97706);
+          dtTankMesh.material.emissive.setHex(0xd97706);
+          selectNode('H-04');
+          setCameraPreset('suspect');
+        } else if (mode === 'tamper') {
+          suspectBeaconMesh.visible = true;
+          suspectBeaconMesh.position.set(-2.8, 0.12, -8.2);
+          houseRegistry['H-02'].bodyMesh.material.emissive.setHex(0xd97706);
+          houseRegistry['H-02'].roofSlab.material.emissive.setHex(0xd97706);
+          houseRegistry['H-02'].meterLcd.material.color.setHex(0xdc2626);
+          selectNode('H-02');
+        } else if (mode === 'overload') {
+          dtTankMesh.material.color.setHex(0xea580c);
+          dtTankMesh.material.emissive.setHex(0xea580c);
+          selectNode('DT-OD-402');
+        }
+      }
+
+      drawEnergyBalanceChart();
+    }
+
+    function setLightingMode(skyMode) {
+      currentLighting = skyMode;
+      ['day', 'dusk', 'night'].forEach(k => {
+        const b = document.getElementById(`env-${k}`);
+        if (k === skyMode) {
+          b.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-sky-700 shadow-sm border border-slate-200 transition';
+        } else {
+          b.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+        }
+      });
+
+      if (skyMode === 'day') {
+        scene.background = new THREE.Color(0xdbeafe);
+        scene.fog.color = new THREE.Color(0xdbeafe);
+        hemiLight.intensity = 0.85;
+        sunLight.color.setHex(0xfffbeb);
+        sunLight.intensity = 1.15;
+        streetLampLights.forEach(l => l.intensity = 0);
+        streetLampBulbs.forEach(b => b.material.emissiveIntensity = 0.1);
+      } else if (skyMode === 'dusk') {
+        scene.background = new THREE.Color(0xfde68a);
+        scene.fog.color = new THREE.Color(0xfed7aa);
+        hemiLight.intensity = 0.65;
+        sunLight.color.setHex(0xfb923c);
+        sunLight.intensity = 0.95;
+        streetLampLights.forEach(l => l.intensity = 0.6);
+        streetLampBulbs.forEach(b => b.material.emissiveIntensity = 0.7);
+      } else {
+        scene.background = new THREE.Color(0x1e293b);
+        scene.fog.color = new THREE.Color(0x1e293b);
+        hemiLight.intensity = 0.45;
+        sunLight.color.setHex(0x93c5fd);
+        sunLight.intensity = 0.45;
+        streetLampLights.forEach(l => l.intensity = 1.4);
+        streetLampBulbs.forEach(b => b.material.emissiveIntensity = 1.0);
+      }
+    }
+
+    function setCameraPreset(preset) {
+      if (preset === 'overview') {
+        camera.position.set(17, 13.5, 22);
+        controls.target.set(0, 2.0, 0);
+      } else if (preset === 'dt') {
+        camera.position.set(-4.2, 4.8, 3.5);
+        controls.target.set(0, 3.0, -2.2);
+      } else if (preset === 'suspect') {
+        camera.position.set(14.5, 6.8, 12.5);
+        controls.target.set(9.2, 2.2, 5.2);
+      } else if (preset === 'street') {
+        camera.position.set(-15, 2.8, 1.4);
+        controls.target.set(4, 2.4, 0.5);
+      }
+      controls.update();
+    }
+
+    function selectNode(nodeId) {
+      selectedNodeId = nodeId;
+      const base = nodeDetails[nodeId];
+      if (!base) return;
+
+      let title = base.title;
+      let volt = base.volt;
+      let curr = base.curr;
+      let kw = base.kw;
+      let pf = base.pf;
+      let status = 'NORMAL';
+      let desc = base.desc;
+
+      if (currentScenario === 'hooking' && nodeId === 'H-04') {
+        volt = '221.8 V (Sag)';
+        curr = '1.4 A Meter / 18.6 A Hook';
+        kw = '0.32 kW (+3.90 kW Theft)';
+        pf = '0.83 PF • Bypass Flag';
+        status = 'THEFT SUSPECT';
+        desc = 'CRITICAL: Direct copper hook clamped onto LT Pole #2 overhead conductor before House H-04 smart meter. Isolation Forest confidence: 96.4%.';
+      } else if (currentScenario === 'hooking' && nodeId === 'DT-OD-402') {
+        volt = '223.4 V';
+        curr = '38.4 / 21.0 / 21.6 A';
+        kw = '18.70 kW (+3.90 Unbilled)';
+        pf = '0.89 PF • 61°C';
+        status = 'IMBALANCE';
+        desc = 'Phase-R CT sensor on DT-OD-402 recorded +17.2 A unbilled surge not accounted for by downstream smart meters.';
+      } else if (currentScenario === 'tamper' && nodeId === 'H-02') {
+        volt = '231.0 V';
+        curr = '0.0 A (Neutral Cut)';
+        kw = '0.00 kW (2.27 kW Est.)';
+        pf = '0.00 PF • Magnet Alert';
+        status = 'METER TAMPER';
+        desc = 'LSTM Autoencoder detected sudden zero-current drop on Meter #OD-882 while DT Phase-Y load remained unchanged.';
+      } else if (currentScenario === 'overload' && nodeId === 'DT-OD-402') {
+        volt = '219.5 V';
+        curr = '35.6 / 36.1 / 35.8 A';
+        kw = '24.60 kW (94% Cap.)';
+        pf = '0.91 PF • 76°C High';
+        status = 'OVERLOAD WARN';
+        desc = 'High summer afternoon AC load pushing 100kVA transformer toward thermal limit. Technical I²R line loss elevated to 5.9%.';
+      }
+
+      document.getElementById('insp-title').textContent = title;
+      document.getElementById('insp-volt').textContent = volt;
+      document.getElementById('insp-curr').textContent = curr;
+      document.getElementById('insp-kw').textContent = kw;
+      document.getElementById('insp-pf').textContent = pf;
+      document.getElementById('insp-desc').textContent = desc;
+
+      const pill = document.getElementById('insp-status-pill');
+      pill.textContent = status;
+      if (status.includes('THEFT')) {
+        pill.className = 'px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-red-100 text-red-700 border border-red-300 shrink-0';
+      } else if (status.includes('TAMPER') || status.includes('IMBALANCE') || status.includes('OVERLOAD')) {
+        pill.className = 'px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-amber-100 text-amber-800 border border-amber-300 shrink-0';
+      } else {
+        pill.className = 'px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-teal-50 text-teal-700 border border-teal-200 shrink-0';
+      }
+    }
+
+    function handleCanvasClick(event) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(mouse, camera);
+      const hits = raycaster.intersectObjects(interactiveObjects);
+      if (hits.length > 0 && hits[0].object.userData.nodeId) {
+        selectNode(hits[0].object.userData.nodeId);
+      }
+    }
+
+    function handleResize() {
+      const container = document.getElementById('canvas-container');
+      if (!container || !renderer || !camera) return;
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      drawEnergyBalanceChart();
+    }
+
+    // =========================================================
+    // 6. DISPATCH MODAL & LIVE 24H ENERGY BALANCE CHART
+    // =========================================================
+    function openDispatchModal() {
+      const cfg = scenariosConfig[currentScenario];
+      document.getElementById('modal-node').textContent = currentScenario === 'tamper' ? 'House H-02 (Meter #OD-882)' : 'House H-04 (Meter #OD-884)';
+      document.getElementById('modal-type').textContent = cfg.anomHeadline;
+      document.getElementById('modal-loss').textContent = `${cfg.theftLoss} (${cfg.anomBadge})`;
+      document.getElementById('dispatch-modal').classList.remove('hidden');
+    }
+
+    function closeDispatchModal() {
+      document.getElementById('dispatch-modal').classList.add('hidden');
+    }
+
+    function confirmDispatchAndRestore() {
+      closeDispatchModal();
+      setScenario('normal');
+      setCameraPreset('overview');
+      const toast = document.getElementById('restored-toast');
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 4200);
+    }
+
+    function selectMindmapCard(el) {
+      document.querySelectorAll('.mm-card').forEach(c => {
+        c.classList.remove('border-sky-500', 'ring-2', 'ring-sky-500/25');
+      });
+      el.classList.add('border-sky-500', 'ring-2', 'ring-sky-500/25');
+    }
+
+    function drawEnergyBalanceChart() {
+      const canvas = document.getElementById('energyChartCanvas');
+      if (!canvas) return;
+      const parent = canvas.parentElement;
+      canvas.width = parent.clientWidth - 16;
+      canvas.height = parent.clientHeight - 16;
+
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const hours = ['02h','04h','06h','08h','10h','12h','14h','16h','18h','20h','22h','24h'];
+      const baseMeterPlusLoss = [8.2, 7.8, 9.5, 12.4, 13.8, 15.2, 16.5, 16.0, 17.8, 19.2, 16.4, 11.5];
+      const mult = currentScenario === 'overload' ? 1.38 : 1.0;
+      const billedSeries = baseMeterPlusLoss.map(v => +(v * mult).toFixed(2));
+      const theftGap = scenariosConfig[currentScenario].theftGapSeries;
+      const dtSeries = billedSeries.map((v, i) => +(v + theftGap[i]).toFixed(2));
+
+      const padL = 38, padR = 14, padT = 16, padB = 26;
+      const chartW = w - padL - padR;
+      const chartH = h - padT - padB;
+      const maxVal = 30;
+
+      // Grid lines
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.font = '10px JetBrains Mono, monospace';
+      ctx.fillStyle = '#64748b';
+
+      for (let g = 0; g <= 30; g += 10) {
+        const y = padT + chartH - (g / maxVal) * chartH;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(padL + chartW, y);
+        ctx.stroke();
+        ctx.fillText(`${g}kW`, 4, y + 3);
+      }
+
+      const stepX = chartW / (hours.length - 1);
+
+      // Shaded Theft Gap Polygon
+      if (currentScenario === 'hooking' || currentScenario === 'tamper') {
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.18)';
+        ctx.beginPath();
+        dtSeries.forEach((val, i) => {
+          const x = padL + i * stepX;
+          const y = padT + chartH - (val / maxVal) * chartH;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        for (let i = billedSeries.length - 1; i >= 0; i--) {
+          const x = padL + i * stepX;
+          const y = padT + chartH - (billedSeries[i] / maxVal) * chartH;
+          ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Draw Billed + I2R Line (Teal)
+      ctx.strokeStyle = '#0d9488';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      billedSeries.forEach((val, i) => {
+        const x = padL + i * stepX;
+        const y = padT + chartH - (val / maxVal) * chartH;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Draw DT Output Line (Sky Blue / Crimson during theft)
+      ctx.strokeStyle = (currentScenario === 'hooking' || currentScenario === 'tamper') ? '#dc2626' : '#0284c7';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([5, 3]);
+      ctx.beginPath();
+      dtSeries.forEach((val, i) => {
+        const x = padL + i * stepX;
+        const y = padT + chartH - (val / maxVal) * chartH;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // X-axis hour labels
+      hours.forEach((hr, i) => {
+        const x = padL + i * stepX;
+        ctx.fillStyle = '#475569';
+        ctx.fillText(hr, x - 10, h - 8);
+      });
+    }
+
+    // =========================================================
+    // 7. ANIMATION LOOP
+    // =========================================================
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      // Animate glowing energy packets along overhead spans & service drops
+      energyPackets.forEach(pkt => {
+        const isSuspect = (currentScenario === 'hooking' && pkt.nodeId === 'H-04') ||
+                          (currentScenario === 'tamper'  && pkt.nodeId === 'H-02');
+        const spd = isSuspect ? 0.85 : (currentScenario === 'overload' ? 0.65 : pkt.speed);
+        pkt.t = (pkt.t + 0.012 * spd) % 1;
+
+        const pt = pkt.curve.getPoint(pkt.t);
+        pkt.mesh.position.copy(pt);
+
+        if (isSuspect) {
+          pkt.mesh.material.color.setHex(0xdc2626);
+          pkt.mesh.scale.setScalar(1.35);
+        } else if (currentScenario === 'overload') {
+          pkt.mesh.material.color.setHex(0xea580c);
+          pkt.mesh.scale.setScalar(1.15);
+        } else {
+          pkt.mesh.material.color.setHex(0x0284c7);
+          pkt.mesh.scale.setScalar(1.0);
+        }
+      });
+
+      // Dynamic Scenario Pulse Effects
+      if (currentScenario === 'hooking') {
+        const pulse = 0.25 + Math.sin(t * 7) * 0.2;
+        houseRegistry['H-04'].bodyMesh.material.emissiveIntensity = pulse;
+        houseRegistry['H-04'].roofSlab.material.emissiveIntensity = pulse + 0.15;
+        suspectBeaconMesh.scale.setScalar(1 + Math.sin(t * 5) * 0.12);
+        espLedMesh.material.color.setHex(Math.sin(t * 14) > 0 ? 0xdc2626 : 0xf59e0b);
+      } else if (currentScenario === 'tamper') {
+        const pulse = 0.25 + Math.sin(t * 6) * 0.18;
+        houseRegistry['H-02'].bodyMesh.material.emissiveIntensity = pulse;
+        houseRegistry['H-02'].roofSlab.material.emissiveIntensity = pulse + 0.15;
+        suspectBeaconMesh.scale.setScalar(1 + Math.sin(t * 5) * 0.12);
+        espLedMesh.material.color.setHex(Math.sin(t * 12) > 0 ? 0xd97706 : 0xfef08a);
+      } else if (currentScenario === 'overload') {
+        dtTankMesh.material.emissiveIntensity = 0.22 + Math.sin(t * 5) * 0.14;
+        espLedMesh.material.color.setHex(0xf97316);
+      } else {
+        espLedMesh.material.color.setHex(Math.sin(t * 4) > 0 ? 0x10b981 : 0x047857);
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      initThreeJS();
+      drawEnergyBalanceChart();
+      animate();
+    };
+  </script>
+</body>
+</html>
